@@ -19,14 +19,8 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Logout
-import androidx.compose.material.icons.filled.ChildFriendly
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.Healing
 import androidx.compose.material.icons.filled.LocationOn
-import androidx.compose.material.icons.filled.MedicalServices
-import androidx.compose.material.icons.filled.Psychology
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -53,23 +47,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-
-private data class Specialty(
-    val id: String,
-    val name: String,
-    val icon: ImageVector,
-    val backgroundColor: Color,
-    val iconColor: Color
-)
-
-private val specialties = listOf(
-    Specialty("cardiology", "Cardiology", Icons.Default.Favorite, Color(0xFFFEE2E2), Color(0xFFDC2626)),
-    Specialty("neurology", "Neurology", Icons.Default.Psychology, Color(0xFFF3E8FF), Color(0xFF9333EA)),
-    Specialty("pediatrics", "Pediatrics", Icons.Default.ChildFriendly, Color(0xFFFCE7F3), Color(0xFFDB2777)),
-    Specialty("general", "General", Icons.Default.MedicalServices, Color(0xFFDBEAFE), Color(0xFF2563EB)),
-    Specialty("ophthalmology", "Eye Care", Icons.Default.Visibility, Color(0xFFD1FAE5), Color(0xFF059669)),
-    Specialty("orthopedics", "Orthopedics", Icons.Default.Healing, Color(0xFFFFF7ED), Color(0xFFF97316))
-)
+import com.example.healthconnect.data.Specialty
+import com.example.healthconnect.data.specialties
 
 @Composable
 fun HomeScreen(

@@ -23,7 +23,9 @@ fun InputField(
     onValueChange: (String) -> Unit,
     icon: ImageVector,
     placeholder: String,
-    isPassword: Boolean = false
+    isPassword: Boolean = false,
+    trailingIcon: () -> Unit,
+    modifier: Modifier
 ) {
     Column {
         Text(

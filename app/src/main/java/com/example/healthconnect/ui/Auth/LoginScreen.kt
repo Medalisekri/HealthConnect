@@ -23,8 +23,11 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -40,25 +43,48 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
-import com.example.healthconnect.ui.Components.InputField
-import kotlinx.coroutines.delay
+import com.example.healthconnect.data.auth.LoginState
+import com.example.healthconnect.data.auth.LoginViewModel
+import com.example.healthconnect.data.auth.SignupViewModel
 
 @Composable
 fun LoginScreen(
-    onLogin: () -> Unit,
-    onSignup: () -> Unit
+    onAdminLogin: () -> Unit,
+    onPatientLogin: () -> Unit,
+    onDoctorLogin: () -> Unit,
+    onSignupClick: () -> Unit,
+    loginViewModel: LoginViewModel,
+    signupViewModel: SignupViewModel
 ) {
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var showForgotPassword by remember { mutableStateOf(false) }
+    val loginState = loginViewModel.loginState
 
-    val primaryGradient = Brush.horizontalGradient(
-        colors = listOf(Color(0xFF3B82F6), Color(0xFF2DD4BF))
-    )
+    // Create admin user on startup
+    LaunchedEffect(Unit) {
+        val adminDetails = hashMapOf<String, Any>(
+            "name" to "Admin User",
+            "phone" to "1234567890",
+            "address" to ""
+        )
+        signupViewModel.signup("admin@healthconnect.com", "admin123", "admin", adminDetails)
+    }
+
+    LaunchedEffect(loginState) {
+        if (loginState.isSuccess) {
+            when (loginState.userRole) {
+                "admin" -> onAdminLogin()
+                "doctor" -> onDoctorLogin()
+                else -> onPatientLogin()
+            }
+        }
+    }
 
     Box(
         modifier = Modifier
@@ -81,7 +107,7 @@ fun LoginScreen(
                 modifier = Modifier
                     .size(96.dp)
                     .shadow(8.dp, RoundedCornerShape(24.dp))
-                    .background(primaryGradient, RoundedCornerShape(24.dp)),
+                    .background(Brush.horizontalGradient(listOf(Color(0xFF3B82F6), Color(0xFF2DD4BF))), RoundedCornerShape(24.dp)),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
@@ -95,13 +121,11 @@ fun LoginScreen(
             Text(
                 text = "HealthConnect",
                 fontSize = 24.sp,
-                fontWeight = FontWeight.Bold,
-                color = Color(0xFF1F2937)
+                fontWeight = FontWeight.Bold
             )
             Text(
                 text = "Find Your Perfect Doctor",
-                fontSize = 14.sp,
-                color = Color(0xFF6B7280)
+                fontSize = 14.sp
             )
             Spacer(modifier = Modifier.height(48.dp))
 
@@ -110,33 +134,37 @@ fun LoginScreen(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(20.dp)
             ) {
-                InputField(
-                    label = "Email Address",
+                OutlinedTextField(
                     value = email,
                     onValueChange = { email = it },
-                    icon = Icons.Default.Mail,
-                    placeholder = "Enter your email"
+                    label = { Text("Email Address") },
+                    leadingIcon = { Icon(Icons.Default.Mail, contentDescription = null) },
+                    modifier = Modifier.fillMaxWidth()
                 )
-                InputField(
-                    label = "Password",
+                OutlinedTextField(
                     value = password,
                     onValueChange = { password = it },
-                    icon = Icons.Default.Lock,
-                    placeholder = "Enter your password",
-                    isPassword = true
+                    label = { Text("Password") },
+                    leadingIcon = { Icon(Icons.Default.Lock, contentDescription = null) },
+                    visualTransformation = PasswordVisualTransformation(),
+                    modifier = Modifier.fillMaxWidth()
                 )
                 TextButton(
                     onClick = { showForgotPassword = true },
                     modifier = Modifier.align(Alignment.End)
                 ) {
-                    Text("Forgot Password?", color = Color(0xFF3B82F6))
+                    Text("Forgot Password?")
                 }
             }
 
+            loginState.error?.let {
+                Text(it, color = MaterialTheme.colorScheme.error)
+                Spacer(modifier = Modifier.height(8.dp))
+            }
 
             // Bottom Section
             Button(
-                onClick = onLogin,
+                onClick = { loginViewModel.login(email, password) },
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(56.dp)
@@ -147,7 +175,7 @@ fun LoginScreen(
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .background(primaryGradient),
+                        .background(Brush.horizontalGradient(listOf(Color(0xFF3B82F6), Color(0xFF2DD4BF)))),
                     contentAlignment = Alignment.Center
                 ) {
                     Text("Login", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
@@ -156,33 +184,35 @@ fun LoginScreen(
 
             Spacer(modifier = Modifier.height(24.dp))
             Row {
-                Text("Don't have an account? ", color = Color(0xFF4B5563))
+                Text("Don\'t have an account? ")
                 Text(
                     text = "Create an account",
-                    color = Color(0xFF3B82F6),
-                    modifier = Modifier.clickable { onSignup() },
+                    modifier = Modifier.clickable { onSignupClick() },
                     fontWeight = FontWeight.SemiBold
                 )
             }
         }
 
+        if (loginState.isLoading) {
+            CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
+        }
+
         if (showForgotPassword) {
-            ForgotPasswordDialog(onDismiss = { showForgotPassword = false })
+            ForgotPasswordDialog(
+                onDismiss = { 
+                    showForgotPassword = false 
+                    loginViewModel.clearPasswordResetState()
+                },
+                onSendResetEmail = { loginViewModel.sendPasswordResetEmail(it) },
+                loginState = loginState
+            )
         }
     }
 }
 
 @Composable
-private fun ForgotPasswordDialog(onDismiss: () -> Unit) {
+private fun ForgotPasswordDialog(onDismiss: () -> Unit, onSendResetEmail: (String) -> Unit, loginState: LoginState) {
     var resetEmail by remember { mutableStateOf("") }
-    var resetSent by remember { mutableStateOf(false) }
-    
-    LaunchedEffect(resetSent) {
-        if(resetSent) {
-            delay(2000)
-            onDismiss()
-        }
-    }
 
     Dialog(onDismissRequest = onDismiss) {
         Surface(
@@ -199,37 +229,39 @@ private fun ForgotPasswordDialog(onDismiss: () -> Unit) {
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("Reset Password", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Color(0xFF1F2937))
+                    Text("Reset Password", fontSize = 20.sp, fontWeight = FontWeight.Bold)
                     IconButton(onClick = onDismiss, modifier = Modifier.size(24.dp)) {
-                        Icon(Icons.Default.Close, contentDescription = "Close", tint = Color(0xFF6B7280))
+                        Icon(Icons.Default.Close, contentDescription = "Close")
                     }
                 }
                 Spacer(modifier = Modifier.height(24.dp))
 
-                if (!resetSent) {
+                if (!loginState.isPasswordResetEmailSent) {
                     Text(
-                        "Enter your email address and we'll send you a link to reset your password.",
-                        color = Color(0xFF4B5563),
+                        "Enter your email address and we\'ll send you a link to reset your password.",
                         fontSize = 14.sp,
                         textAlign = TextAlign.Center,
                         modifier = Modifier.padding(horizontal = 8.dp)
                     )
                     Spacer(modifier = Modifier.height(24.dp))
-                    InputField(
-                        label = "Email Address",
+                    OutlinedTextField(
                         value = resetEmail,
                         onValueChange = { resetEmail = it },
-                        icon = Icons.Default.Mail,
-                        placeholder = "Enter your email"
+                        label = { Text("Email Address") },
+                        leadingIcon = { Icon(Icons.Default.Mail, contentDescription = null) },
+                        modifier = Modifier.fillMaxWidth()
                     )
+                    loginState.error?.let {
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(it, color = MaterialTheme.colorScheme.error)
+                    }
                     Spacer(modifier = Modifier.height(24.dp))
                     Button(
-                        onClick = { resetSent = true },
+                        onClick = { onSendResetEmail(resetEmail) },
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(56.dp),
-                        shape = RoundedCornerShape(16.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF3B82F6))
+                        shape = RoundedCornerShape(16.dp)
                     ) {
                         Icon(Icons.Default.Send, contentDescription = null, tint = Color.White)
                         Spacer(modifier = Modifier.size(ButtonDefaults.IconSpacing))
@@ -238,19 +270,17 @@ private fun ForgotPasswordDialog(onDismiss: () -> Unit) {
                 } else {
                     Card(
                         modifier = Modifier.size(64.dp),
-                        shape = RoundedCornerShape(32.dp),
-                        colors = CardDefaults.cardColors(containerColor = Color(0xFFD1FAE5))
+                        shape = RoundedCornerShape(32.dp)
                     ) {
                         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                           Icon(Icons.Default.Send, contentDescription = null, tint = Color(0xFF059669), modifier = Modifier.size(32.dp))
+                           Icon(Icons.Default.Send, contentDescription = null, modifier = Modifier.size(32.dp))
                         }
                     }
                     Spacer(modifier = Modifier.height(16.dp))
-                    Text("Email Sent!", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color(0xFF1F2937))
+                    Text("Email Sent!", fontSize = 18.sp, fontWeight = FontWeight.Bold)
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
                         "Check your inbox for password reset instructions.",
-                        color = Color(0xFF4B5563),
                         fontSize = 14.sp,
                         textAlign = TextAlign.Center,
                          modifier = Modifier.padding(horizontal = 8.dp)

@@ -51,16 +51,20 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.healthconnect.data.profile.ProfileViewModel
 
 @Composable
 fun DashboardScreen(
     onNavigateToProfile: () -> Unit,
     onNavigateToHome: () -> Unit,
     onNavigateToSchedule: () -> Unit,
-    onNavigateToMap: () -> Unit
+    onNavigateToMap: () -> Unit,
+    profileViewModel: ProfileViewModel = viewModel()
 ) {
     var activeTab by remember { mutableStateOf("overview") }
     val scrollState = rememberScrollState()
+    val userProfile = profileViewModel.userProfile
 
     val headerGradient = Brush.horizontalGradient(
         colors = listOf(Color(0xFF3B82F6), Color(0xFF14B8A6))
@@ -92,7 +96,7 @@ fun DashboardScreen(
                 ) {
                     Column {
                         Text("Welcome back,", color = Color.White.copy(alpha = 0.8f), fontSize = 14.sp)
-                        Text("John Doe", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                        Text(userProfile.name, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         IconButton(
@@ -225,9 +229,9 @@ private fun OverviewTab(onNavigateToHome: () -> Unit, onNavigateToSchedule: () -
                 Text("Quick Actions", fontWeight = FontWeight.Bold, fontSize = 18.sp, color = Color(0xFF1F2937))
                 Spacer(Modifier.height(16.dp))
                 QuickAction(text = "Find Doctors", icon = Icons.Default.Map, color = Color(0xFF3B82F6), onClick = onNavigateToHome)
-                Spacer(Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(12.dp))
                 QuickAction(text = "Book Appointment", icon = Icons.Default.CalendarMonth, color = Color(0xFF14B8A6), onClick = onNavigateToSchedule)
-                 Spacer(Modifier.height(12.dp))
+                 Spacer(modifier = Modifier.height(12.dp))
                  QuickAction(text = "Health Records", icon = Icons.Default.SportsGymnastics, color = Color(0xFF8B5CF6), onClick = { /* TODO */ })
             }
         }

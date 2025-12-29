@@ -32,6 +32,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -42,59 +45,24 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.healthconnect.R
-import com.example.healthconnect.ui.doctor.Doctor
-
-val mockDoctors = listOf(
-    Doctor(
-        id = "1",
-        name = "Dr. Sarah Johnson",
-        specialty = "Cardiologist",
-        distance = "1.2 km",
-        hours = "9:00 AM - 5:00 PM",
-        phone = "+1 (555) 123-4567",
-        bio = "Board-certified cardiologist with 15 years of experience. Specialized in preventive cardiology and heart disease management.",
-        location = "123 Medical Plaza, New York, NY",
-        rating = 4.8,
-        photoResId = R.drawable.doctor_photo, // Replace with actual drawable
-        reviews = 248
-    ),
-    Doctor(
-        id = "2",
-        name = "Dr. Michael Chen",
-        specialty = "Pediatrician",
-        distance = "2.5 km",
-        hours = "8:00 AM - 6:00 PM",
-        phone = "+1 (555) 234-5678",
-        bio = "Dedicated pediatrician passionate about child health and development. Experienced in treating infants, children, and adolescents.",
-        location = "456 Children's Hospital, New York, NY",
-        rating = 4.9,
-        photoResId = R.drawable.doctor_photo, // Replace with actual drawable
-        reviews = 192
-    ),
-    Doctor(
-        id = "3",
-        name = "Dr. Emily Rodriguez",
-        specialty = "General Physician",
-        distance = "0.8 km",
-        hours = "10:00 AM - 7:00 PM",
-        phone = "+1 (555) 345-6789",
-        bio = "Family medicine specialist providing comprehensive healthcare for patients of all ages. Focus on preventive care and wellness.",
-        location = "789 Health Center, New York, NY",
-        rating = 4.7,
-        photoResId = R.drawable.doctor_photo, // Replace with actual drawable
-        reviews = 310
-    )
-)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ResultsScreen(
     searchQuery: String?,
     specialty: String?,
-    onSelectDoctor: (Doctor) -> Unit,
-    onBack: () -> Unit
+    onSelectDoctor: (String) -> Unit,
+    onBack: () -> Unit,
+    resultsViewModel: ResultsViewModel = viewModel()
 ) {
+    val doctors by resultsViewModel.doctors.collectAsState()
+
+    LaunchedEffect(specialty) {
+        resultsViewModel.fetchDoctors(specialty)
+    }
+
     val title = when {
         !specialty.isNullOrEmpty() -> "${specialty.replaceFirstChar { it.uppercase() }} Doctors"
         !searchQuery.isNullOrEmpty() -> "Results for \"$searchQuery\""
@@ -107,7 +75,7 @@ fun ResultsScreen(
                 title = { 
                     Column {
                         Text(text = title, fontWeight = FontWeight.Bold, fontSize = 20.sp, color = Color(0xFF1F2937))
-                        Text(text = "${mockDoctors.size} doctors found", fontSize = 14.sp, color = Color.Gray)
+                        Text(text = "${doctors.size} doctors found", fontSize = 14.sp, color = Color.Gray)
                     }
                 },
                 navigationIcon = {
@@ -126,7 +94,7 @@ fun ResultsScreen(
                 .padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            items(mockDoctors) {
+            items(doctors) {
                 DoctorCard(doctor = it, onSelectDoctor = onSelectDoctor)
             }
         }
@@ -134,17 +102,17 @@ fun ResultsScreen(
 }
 
 @Composable
-private fun DoctorCard(doctor: Doctor, onSelectDoctor: (Doctor) -> Unit) {
+private fun DoctorCard(doctor: DoctorResult, onSelectDoctor: (String) -> Unit) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(24.dp),
         color = Color.White,
         shadowElevation = 2.dp,
-        onClick = { onSelectDoctor(doctor) }
+        onClick = { onSelectDoctor(doctor.id) }
     ) {
         Row(modifier = Modifier.padding(16.dp)) {
             Image(
-                painter = painterResource(id = doctor.photoResId),
+                painter = painterResource(id = R.drawable.doctor_photo),
                 contentDescription = doctor.name,
                 modifier = Modifier
                     .size(96.dp)
@@ -170,7 +138,7 @@ private fun DoctorCard(doctor: Doctor, onSelectDoctor: (Doctor) -> Unit) {
                 Spacer(modifier = Modifier.height(8.dp))
                 InfoChip(icon = Icons.Default.LocationOn, text = "${doctor.distance} away")
                 Spacer(modifier = Modifier.height(4.dp))
-                InfoChip(icon = Icons.Default.Schedule, text = doctor.hours)
+                InfoChip(icon = Icons.Default.Schedule, text = "9:00 AM - 5:00 PM") // Placeholder
             }
         }
     }

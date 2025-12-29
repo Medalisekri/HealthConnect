@@ -32,6 +32,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -46,16 +47,19 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.healthconnect.data.profile.ProfileViewModel
 
 @Composable
 fun ProfileScreen(
     onBack: () -> Unit,
-    onLogout: () -> Unit
+    onLogout: () -> Unit,
+    profileViewModel: ProfileViewModel = viewModel()
 ) {
-    var name by remember { mutableStateOf("John Doe") }
-    var email by remember { mutableStateOf("johndoe@gmail.com") }
-    var phone by remember { mutableStateOf("+1 234 567 890") }
-    var address by remember { mutableStateOf("Tunisia, Sidi Bouzid") }
+    val userProfile = profileViewModel.userProfile
+    var name by remember(userProfile) { mutableStateOf(userProfile.name) }
+    var phone by remember(userProfile) { mutableStateOf(userProfile.phone) }
+    var address by remember(userProfile) { mutableStateOf(userProfile.address) }
 
     val headerGradient = Brush.horizontalGradient(
         colors = listOf(Color(0xFF3B82F6), Color(0xFF14B8A6))
@@ -95,7 +99,7 @@ fun ProfileScreen(
                     }
                     Text("Profile", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
                     IconButton(
-                        onClick = { /* TODO: Handle Edit */ },
+                        onClick = { profileViewModel.updateProfile(name, phone, address) { onBack() } },
                         colors = IconButtonDefaults.iconButtonColors(containerColor = Color.White.copy(alpha = 0.2f))
                     ) {
                         Icon(Icons.Default.Edit, contentDescription = "Edit", tint = Color.White)
@@ -113,7 +117,7 @@ fun ProfileScreen(
                     Icon(Icons.Default.Person, contentDescription = "User Avatar", tint = Color.White, modifier = Modifier.size(48.dp))
                 }
                 Spacer(modifier = Modifier.height(8.dp))
-                Text(name, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                Text(userProfile.name, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
             }
         }
 
@@ -134,7 +138,7 @@ fun ProfileScreen(
                     Spacer(modifier = Modifier.height(24.dp))
                     InfoTextField(icon = Icons.Default.Person, value = name, onValueChange = { name = it }, iconColor = Color(0xFF3B82F6))
                     Spacer(modifier = Modifier.height(16.dp))
-                    InfoTextField(icon = Icons.Default.Email, value = email, onValueChange = { email = it }, iconColor = Color(0xFF14B8A6))
+                    InfoTextField(icon = Icons.Default.Email, value = userProfile.email, onValueChange = {}, iconColor = Color(0xFF14B8A6), readOnly = true)
                     Spacer(modifier = Modifier.height(16.dp))
                     InfoTextField(icon = Icons.Default.Phone, value = phone, onValueChange = { phone = it }, iconColor = Color(0xFF22C55E))
                     Spacer(modifier = Modifier.height(16.dp))
@@ -155,10 +159,7 @@ fun ProfileScreen(
                 colors = ButtonDefaults.buttonColors(containerColor = Color.Transparent),
                 contentPadding = PaddingValues()
             ) {
-                Box(
-                    modifier = Modifier.fillMaxSize().background(headerGradient),
-                    contentAlignment = Alignment.Center
-                ) {
+                Box(modifier = Modifier.fillMaxSize().background(headerGradient), contentAlignment = Alignment.Center) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = "Logout")
                         Spacer(modifier = Modifier.width(8.dp))
@@ -181,7 +182,7 @@ fun ProfileScreen(
 }
 
 @Composable
-private fun InfoTextField(icon: ImageVector, value: String, onValueChange: (String) -> Unit, iconColor: Color) {
+private fun InfoTextField(icon: ImageVector, value: String, onValueChange: (String) -> Unit, iconColor: Color, readOnly: Boolean = false) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Icon(icon, contentDescription = null, tint = iconColor, modifier = Modifier.size(20.dp))
         Spacer(modifier = Modifier.width(12.dp))
@@ -197,7 +198,8 @@ private fun InfoTextField(icon: ImageVector, value: String, onValueChange: (Stri
                 focusedIndicatorColor = Color.Transparent,
                 unfocusedIndicatorColor = Color.Transparent,
                 cursorColor = Color(0xFF3B82F6)
-            )
+            ),
+            readOnly = readOnly
         )
     }
 }
